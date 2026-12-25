@@ -4,6 +4,10 @@ wallmart.duckdns.org {
         format json
     }
     encode gzip
+    handle /app/* {
+        reverse_proxy app:7860
+    }
+    redir /app /app/
     handle_path /map/* {
         root * /srv/map
         file_server
