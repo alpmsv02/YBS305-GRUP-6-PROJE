@@ -9,6 +9,8 @@ Bölüm 1: Veri → dbt ETL → Dashboard
 | **dbt docs** | https://wallmart.duckdns.org/dbt-docs/ |
 | **Lojistik ağı haritası** | https://wallmart.duckdns.org/map/ |
 | **Veri sözlüğü** | [docs/veri_sozlugu.md](docs/veri_sozlugu.md) |
+| **Sistem konsepti** | [docs/sistem_konsepti.md](docs/sistem_konsepti.md) — roller, karar döngüsü, mimari, yol haritası |
+| **Uygulama (Bölüm 2)** | https://wallmart.duckdns.org/app/ · RAG: https://n8n.wallmart.duckdns.org |
 
 ## 1. İş problemi
 

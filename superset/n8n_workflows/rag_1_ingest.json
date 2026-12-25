@@ -50,7 +50,7 @@
     0
    ],
    "parameters": {
-    "jsCode": "const txt = $input.first().json.data;\nreturn txt.split('\\n').filter(l => l.trim()).map(l => { const r = JSON.parse(l); return { json: { chunk_id: r.id, source: r.source, section: r.section, content: `${r.source} · ${r.section}\\n${r.text}` } }; });"
+    "jsCode": "const txt = $input.first().json.data;\nreturn txt.split('\\n').filter(l => l.trim()).map(l => { const r = JSON.parse(l); return { json: { chunk_id: r.id, layer: r.layer || 'concept', source: r.source, section: r.section, entities: (r.entities || []).join(','), content: `${r.section}\\n${r.text}` } }; });"
    }
   },
   {
@@ -125,6 +125,14 @@
        {
         "name": "chunk_id",
         "value": "={{ $json.chunk_id }}"
+       },
+       {
+        "name": "layer",
+        "value": "={{ $json.layer }}"
+       },
+       {
+        "name": "entities",
+        "value": "={{ $json.entities }}"
        }
       ]
      }
