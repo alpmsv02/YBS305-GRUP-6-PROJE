@@ -1,0 +1,232 @@
+{
+ "name": "RAG 1 · Bilgi Tabanını Qdrant'a Yükle",
+ "nodes": [
+  {
+   "id": "t",
+   "name": "Manuel Başlat",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {}
+  },
+  {
+   "id": "r",
+   "name": "chunks.jsonl Oku",
+   "type": "n8n-nodes-base.readWriteFile",
+   "typeVersion": 1,
+   "position": [
+    220,
+    0
+   ],
+   "parameters": {
+    "fileSelector": "/data/kb/chunks.jsonl",
+    "options": {}
+   }
+  },
+  {
+   "id": "x",
+   "name": "Metne Çevir",
+   "type": "n8n-nodes-base.extractFromFile",
+   "typeVersion": 1,
+   "position": [
+    440,
+    0
+   ],
+   "parameters": {
+    "operation": "text",
+    "options": {}
+   }
+  },
+  {
+   "id": "c",
+   "name": "Satırları Ayır",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    660,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const txt = $input.first().json.data;\nreturn txt.split('\\n').filter(l => l.trim()).map(l => { const r = JSON.parse(l); return { json: { chunk_id: r.id, source: r.source, section: r.section, content: `${r.source} · ${r.section}\\n${r.text}` } }; });"
+   }
+  },
+  {
+   "id": "q",
+   "name": "Qdrant'a Yaz",
+   "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+   "typeVersion": 1.1,
+   "position": [
+    900,
+    0
+   ],
+   "parameters": {
+    "mode": "insert",
+    "qdrantCollection": {
+     "__rl": true,
+     "value": "ybs305_grup6",
+     "mode": "id"
+    },
+    "options": {}
+   },
+   "credentials": {
+    "qdrantApi": {
+     "id": "QQKPAJuz7P4newi8",
+     "name": "Qdrant (yerel)"
+    }
+   }
+  },
+  {
+   "id": "e",
+   "name": "Embeddings (bge-m3)",
+   "type": "@n8n/n8n-nodes-langchain.embeddingsOllama",
+   "typeVersion": 1,
+   "position": [
+    900,
+    220
+   ],
+   "parameters": {
+    "model": "bge-m3:latest"
+   },
+   "credentials": {
+    "ollamaApi": {
+     "id": "ipwHWVo5yfbievrB",
+     "name": "Ollama (yerel)"
+    }
+   }
+  },
+  {
+   "id": "d",
+   "name": "Doküman Yükleyici",
+   "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+   "typeVersion": 1.1,
+   "position": [
+    1080,
+    220
+   ],
+   "parameters": {
+    "dataType": "json",
+    "jsonMode": "expressionData",
+    "jsonData": "={{ $json.content }}",
+    "textSplittingMode": "custom",
+    "options": {
+     "metadata": {
+      "metadataValues": [
+       {
+        "name": "source",
+        "value": "={{ $json.source }}"
+       },
+       {
+        "name": "section",
+        "value": "={{ $json.section }}"
+       },
+       {
+        "name": "chunk_id",
+        "value": "={{ $json.chunk_id }}"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "sp",
+   "name": "Bölücü (bölme yok)",
+   "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+   "typeVersion": 1,
+   "position": [
+    1260,
+    400
+   ],
+   "parameters": {
+    "chunkSize": 8000,
+    "chunkOverlap": 0,
+    "options": {}
+   }
+  }
+ ],
+ "connections": {
+  "Manuel Başlat": {
+   "main": [
+    [
+     {
+      "node": "chunks.jsonl Oku",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "chunks.jsonl Oku": {
+   "main": [
+    [
+     {
+      "node": "Metne Çevir",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Metne Çevir": {
+   "main": [
+    [
+     {
+      "node": "Satırları Ayır",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Satırları Ayır": {
+   "main": [
+    [
+     {
+      "node": "Qdrant'a Yaz",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Embeddings (bge-m3)": {
+   "ai_embedding": [
+    [
+     {
+      "node": "Qdrant'a Yaz",
+      "type": "ai_embedding",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Doküman Yükleyici": {
+   "ai_document": [
+    [
+     {
+      "node": "Qdrant'a Yaz",
+      "type": "ai_document",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Bölücü (bölme yok)": {
+   "ai_textSplitter": [
+    [
+     {
+      "node": "Doküman Yükleyici",
+      "type": "ai_textSplitter",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ }
+}

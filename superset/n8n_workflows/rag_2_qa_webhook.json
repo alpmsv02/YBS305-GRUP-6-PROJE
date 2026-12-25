@@ -1,0 +1,312 @@
+{
+ "name": "RAG 2 · Soru-Cevap Webhook (yerel LLM)",
+ "nodes": [
+  {
+   "id": "w",
+   "name": "Webhook",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "rag",
+    "responseMode": "responseNode",
+    "options": {}
+   }
+  },
+  {
+   "id": "s",
+   "name": "Soruyu Al",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    220,
+    0
+   ],
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {
+       "id": "a1",
+       "name": "question",
+       "value": "={{ $json.body.question || $json.body.chatInput || '' }}",
+       "type": "string"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "v",
+   "name": "Qdrant Ara",
+   "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+   "typeVersion": 1.1,
+   "position": [
+    440,
+    0
+   ],
+   "parameters": {
+    "mode": "load",
+    "qdrantCollection": {
+     "__rl": true,
+     "value": "ybs305_grup6",
+     "mode": "id"
+    },
+    "prompt": "={{ $json.question }}",
+    "topK": 6,
+    "options": {}
+   },
+   "credentials": {
+    "qdrantApi": {
+     "id": "QQKPAJuz7P4newi8",
+     "name": "Qdrant (yerel)"
+    }
+   }
+  },
+  {
+   "id": "e",
+   "name": "Embeddings (bge-m3)",
+   "type": "@n8n/n8n-nodes-langchain.embeddingsOllama",
+   "typeVersion": 1,
+   "position": [
+    440,
+    220
+   ],
+   "parameters": {
+    "model": "bge-m3:latest"
+   },
+   "credentials": {
+    "ollamaApi": {
+     "id": "ipwHWVo5yfbievrB",
+     "name": "Ollama (yerel)"
+    }
+   }
+  },
+  {
+   "id": "g",
+   "name": "Bağlamı Birleştir",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    680,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const items = $input.all();\nconst q = $('Soruyu Al').first().json.question;\nfunction parse(it){ const j = it.json; const pc = j.pageContent || j.document?.pageContent || j.content || ''; const md = j.metadata || j.document?.metadata || {};\n  let source = md.source && md.source !== 'blob' ? md.source : ''; let section = md.section || '';\n  if (!source) { const first = pc.split('\\n')[0] || ''; const parts = first.split(' · '); if (parts.length >= 2) { source = parts[0]; section = parts.slice(1).join(' · '); } }\n  return { text: pc, source, section }; }\nconst parsed = items.map(it => ({ ...parse(it), score: it.json.score || 0 }));\nconst top = parsed.length ? parsed[0].score : 0;\nconst ctx = parsed.map((p,i) => `[${i+1}] ${p.text}`).join('\\n\\n');\nconst sources = parsed.map(p => ({ source: p.source, section: p.section, score: Math.round(p.score*1000)/1000 }));\nreturn [{ json: { question: q, context: ctx, top_score: top, sources, in_scope: (top >= 0.50) || /\\b(ybs305|grup ?6|ekip|dbt|duckdb|superset|streamlit|walmart|m5|hub|dc|depo|sevkiyat|teslimat|tır|abc|xyz|hot|warm|cold|lightgbm|wape|rmse|model kartı|snap|porterville|bentonville|beaver dam|new braunfels|ca_\\d|tx_\\d|wi_\\d)\\b/i.test(q) } }];"
+   }
+  },
+  {
+   "id": "i",
+   "name": "Kapsam İçi mi?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2,
+   "position": [
+    900,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose"
+     },
+     "conditions": [
+      {
+       "id": "c1",
+       "leftValue": "={{ $json.in_scope }}",
+       "rightValue": true,
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "l",
+   "name": "Yerel LLM (Ollama)",
+   "type": "@n8n/n8n-nodes-langchain.chainLlm",
+   "typeVersion": 1.5,
+   "position": [
+    1140,
+    -80
+   ],
+   "parameters": {
+    "promptType": "define",
+    "text": "={{ $json.question }}",
+    "hasOutputParser": false,
+    "messages": {
+     "messageValues": [
+      {
+       "type": "SystemMessagePromptTemplate",
+       "message": "=Sen YBS305 Grup 6'nın 'Bölgesel Dağıtım Merkezinde Talep Odaklı Depo Yerleşimi ve Mağaza Dağıtım Planlaması' projesinin asistanısın. YALNIZCA aşağıdaki BAĞLAM'a dayanarak Türkçe, kısa ve net yanıt ver; sayıları ve tablo adlarını bağlamdan birebir aktar. Bağlamda yanıt yoksa tam olarak şunu yaz: 'Bu konu hakkında proje belgelerinde bilgi bulamadım.' Uydurma yapma.\n\nBAĞLAM:\n{{ $json.context }}"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "m",
+   "name": "qwen2.5:3b",
+   "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+   "typeVersion": 1,
+   "position": [
+    1140,
+    140
+   ],
+   "parameters": {
+    "model": "qwen2.5:3b",
+    "options": {
+     "temperature": 0.1,
+     "numCtx": 4096
+    }
+   },
+   "credentials": {
+    "ollamaApi": {
+     "id": "ipwHWVo5yfbievrB",
+     "name": "Ollama (yerel)"
+    }
+   }
+  },
+  {
+   "id": "o",
+   "name": "Yanıtı Döndür",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    1420,
+    -80
+   ],
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ JSON.stringify({ answer: $json.text, mode: 'n8n_ollama', model: 'qwen2.5:3b', confidence: $('Bağlamı Birleştir').first().json.top_score, sources: $('Bağlamı Birleştir').first().json.sources }) }}",
+    "options": {}
+   }
+  },
+  {
+   "id": "n",
+   "name": "Kapsam Dışı Yanıt",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    1140,
+    300
+   ],
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ JSON.stringify({ answer: 'Bu konu hakkında fikir sahibi değilim. Yalnızca YBS305 Grup 6 projesiyle (veri, dbt/DuckDB, Superset, depo yerleşimi, lojistik ağı, talep tahmini) ilgili soruları yanıtlayabilirim.', mode: 'refusal', confidence: $json.top_score, sources: [] }) }}",
+    "options": {}
+   }
+  }
+ ],
+ "connections": {
+  "Webhook": {
+   "main": [
+    [
+     {
+      "node": "Soruyu Al",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Soruyu Al": {
+   "main": [
+    [
+     {
+      "node": "Qdrant Ara",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Embeddings (bge-m3)": {
+   "ai_embedding": [
+    [
+     {
+      "node": "Qdrant Ara",
+      "type": "ai_embedding",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Qdrant Ara": {
+   "main": [
+    [
+     {
+      "node": "Bağlamı Birleştir",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Bağlamı Birleştir": {
+   "main": [
+    [
+     {
+      "node": "Kapsam İçi mi?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Kapsam İçi mi?": {
+   "main": [
+    [
+     {
+      "node": "Yerel LLM (Ollama)",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Kapsam Dışı Yanıt",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "qwen2.5:3b": {
+   "ai_languageModel": [
+    [
+     {
+      "node": "Yerel LLM (Ollama)",
+      "type": "ai_languageModel",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Yerel LLM (Ollama)": {
+   "main": [
+    [
+     {
+      "node": "Yanıtı Döndür",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ }
+}

@@ -27,3 +27,7 @@ wallmart.duckdns.org {
 superset.45-138-159-54.sslip.io {
     redir https://wallmart.duckdns.org{uri} permanent
 }
+
+n8n.wallmart.duckdns.org {
+    reverse_proxy n8n:5678
+}
