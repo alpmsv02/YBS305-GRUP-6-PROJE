@@ -96,7 +96,7 @@ services:
       OLLAMA_MAX_LOADED_MODELS: "1"
     volumes:
       - ollama_data:/root/.ollama
-    mem_limit: 4200m
+    mem_limit: 6000m
 
   qdrant:
     image: qdrant/qdrant:latest

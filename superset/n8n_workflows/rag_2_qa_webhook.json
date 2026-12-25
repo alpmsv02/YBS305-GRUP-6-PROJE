@@ -96,7 +96,7 @@
     0
    ],
    "parameters": {
-    "jsCode": "const items = $input.all();\nconst q = $('Soruyu Al').first().json.question || '';\nconst Q = q.toUpperCase();\nconst lang = /[\\u0400-\\u04FF]/.test(q) ? 'ru' : ((q.match(/\\b(what|how|which|the|is|are|where|why|does|who|when)\\b/gi) || []).length >= 2 ? 'en' : 'tr');\nconst ENT = ['CA_1','CA_2','CA_3','CA_4','TX_1','TX_2','TX_3','WI_1','WI_2','WI_3','HOT','WARM','COLD','HUB','WAPE','RMSE','SNAP','ABC','XYZ','LIGHTGBM',\n  'PORTERVILLE','NEW BRAUNFELS','BEAVER DAM','BENTONVILLE','LOS ANGELES','SAN DIEGO','SAN FRANCISCO','SACRAMENTO','HOUSTON','DALLAS','SAN ANTONIO','MILWAUKEE','MADISON','GREEN BAY'];\nconst qEnts = ENT.filter(e => new RegExp('(^|[^A-Z0-9_])' + e.replace(' ','\\\\s') + '([^A-Z0-9_]|$)').test(Q));\n// bare state codes only if written as DC names (e.g. \"CA DC\", \"TX bölgesel\")\nfor (const st of ['CA','TX','WI']) if (new RegExp('\\\\b' + st + '\\\\b\\\\s*(DC|BÖLGESEL|BOLGESEL|DAĞITIM|DAGITIM|DEPO)').test(Q)) qEnts.push(st);\nfunction meta(it){ const m = it.json.metadata || it.json.document?.metadata || {}; return m; }\nfunction text(it){ return it.json.pageContent || it.json.document?.pageContent || it.json.content || ''; }\nconst seen = new Set(); const scored = [];\nfor (const it of items) {\n  const m = meta(it); const id = m.chunk_id || text(it).slice(0,40); if (seen.has(id)) continue; seen.add(id);\n  const ents = String(m.entities || '').split(',').filter(Boolean);\n  const hit = qEnts.filter(e => ents.includes(e)).length;\n  const layer = m.layer || 'concept';\n  let s = (it.json.score || 0) + 0.12 * Math.min(hit, 2) + (layer === 'faq' ? 0.05 : layer === 'fact' ? 0.03 : 0);\n  if (qEnts.length && hit === 0 && layer === 'fact') s -= 0.08;   // başka bir mağaza/DC'nin gerçekleri soruyla ilgisiz\n  scored.push({ id, layer, source: m.source || '', section: m.section || '', text: text(it), sim: it.json.score || 0, score: s });\n}\nscored.sort((a,b) => b.score - a.score);\nconst top = scored.slice(0, 5);\nconst topSim = scored.length ? Math.max(...scored.map(x => x.sim)) : 0;\nconst anchors = /\\b(ybs305|grup ?6|ekip|dbt|duckdb|superset|streamlit|walmart|m5|hub|dc|depo|sevkiyat|teslimat|tır|tir|abc|xyz|hot|warm|cold|lightgbm|wape|rmse|model|snap|tahmin|talep|mağaza|magaza|ürün|urun|sku|proje|veri|sistem|maliyet|stok|rota|kamyon|warehouse|store|forecast|demand|project|data|shipment|delivery|truck|проект|данн|склад|магазин|прогноз|спрос|поставк|доставк|модель|товар|систем)\\b/i;\nconst in_scope = topSim >= 0.50 || anchors.test(q);\nconst ctx = top.map((p,i) => `[${i+1}] (${p.layer === 'faq' ? 'SSS' : p.layer === 'fact' ? 'Karar tablosu özeti' : 'Belge'} · ${p.section})\\n${p.text}`).join('\\n\\n');\nreturn [{ json: { question: q, lang, entities: qEnts, context: ctx, top_score: topSim, in_scope,\n  sources: top.map(p => ({ id: p.id, layer: p.layer, source: p.source, section: p.section, score: Math.round(p.sim*1000)/1000 })) } }];"
+    "jsCode": "const items = $input.all();\nconst q = $('Soruyu Al').first().json.question || '';\nconst Q = q.toUpperCase();\nconst lang = /[\\u0400-\\u04FF]/.test(q) ? 'ru' : ((q.match(/\\b(what|how|which|the|is|are|where|why|does|who|when)\\b/gi) || []).length >= 2 ? 'en' : 'tr');\nconst ENT = ['CA_1','CA_2','CA_3','CA_4','TX_1','TX_2','TX_3','WI_1','WI_2','WI_3','HOT','WARM','COLD','HUB','WAPE','RMSE','SNAP','ABC','XYZ','LIGHTGBM',\n  'PORTERVILLE','NEW BRAUNFELS','BEAVER DAM','BENTONVILLE','LOS ANGELES','SAN DIEGO','SAN FRANCISCO','SACRAMENTO','HOUSTON','DALLAS','SAN ANTONIO','MILWAUKEE','MADISON','GREEN BAY'];\nconst qEnts = ENT.filter(e => new RegExp('(^|[^A-Z0-9_])' + e.replace(' ','\\\\s') + '([^A-Z0-9_]|$)').test(Q));\n// bare state codes only if written as DC names (e.g. \"CA DC\", \"TX bölgesel\")\nfor (const st of ['CA','TX','WI']) if (new RegExp('\\\\b' + st + '\\\\b\\\\s*(DC|BÖLGESEL|BOLGESEL|DAĞITIM|DAGITIM|DEPO)').test(Q)) qEnts.push(st);\nfunction meta(it){ const m = it.json.metadata || it.json.document?.metadata || {}; return m; }\nfunction text(it){ return it.json.pageContent || it.json.document?.pageContent || it.json.content || ''; }\nconst seen = new Set(); const scored = [];\nfor (const it of items) {\n  const m = meta(it); const id = m.chunk_id || text(it).slice(0,40); if (seen.has(id)) continue; seen.add(id);\n  const ents = String(m.entities || '').split(',').filter(Boolean);\n  const hit = qEnts.filter(e => ents.includes(e)).length;\n  const layer = m.layer || 'concept';\n  let s = (it.json.score || 0) + 0.12 * Math.min(hit, 2) + (layer === 'faq' ? 0.05 : layer === 'fact' ? 0.03 : 0);\n  if (qEnts.length && hit === 0 && layer === 'fact') s -= 0.08;   // başka bir mağaza/DC'nin gerçekleri soruyla ilgisiz\n  scored.push({ id, layer, source: m.source || '', section: m.section || '', text: text(it), sim: it.json.score || 0, score: s });\n}\nscored.sort((a,b) => b.score - a.score);\nconst top = scored.slice(0, 4);\n// Hızlı yol: Türkçe soru, en iyi parça SSS ve benzerlik yüksek → LLM'siz doğrudan cevap\nconst best = scored[0];\nconst fast = !!(best && best.layer === 'faq' && best.sim >= 0.58 && lang === 'tr');\nconst fast_answer = fast ? best.text.replace(/^[^\\n]*\\n/, '').replace(/^Soru:.*\\n/m, '').replace(/^Cevap:\\s*/m, '') : '';\nconst topSim = scored.length ? Math.max(...scored.map(x => x.sim)) : 0;\nconst anchors = /\\b(ybs305|grup ?6|ekip|dbt|duckdb|superset|streamlit|walmart|m5|hub|dc|depo|sevkiyat|teslimat|tır|tir|abc|xyz|hot|warm|cold|lightgbm|wape|rmse|model|snap|tahmin|talep|mağaza|magaza|ürün|urun|sku|proje|veri|sistem|maliyet|stok|rota|kamyon|warehouse|store|forecast|demand|project|data|shipment|delivery|truck|проект|данн|склад|магазин|прогноз|спрос|поставк|доставк|модель|товар|систем)\\b/i;\nconst in_scope = topSim >= 0.50 || anchors.test(q);\nconst ctx = top.map((p,i) => `[${i+1}] (${p.layer === 'faq' ? 'SSS' : p.layer === 'fact' ? 'Karar tablosu özeti' : 'Belge'} · ${p.section})\\n${p.text}`).join('\\n\\n');\nreturn [{ json: { question: q, lang, entities: qEnts, context: ctx, top_score: topSim, in_scope, fast, fast_answer,\n  sources: top.map(p => ({ id: p.id, layer: p.layer, source: p.source, section: p.section, score: Math.round(p.sim*1000)/1000 })) } }];"
    }
   },
   {
@@ -149,7 +149,7 @@
      "messageValues": [
       {
        "type": "SystemMessagePromptTemplate",
-       "message": "=Sen 'DC Planning' karar destek sisteminin (YBS305 Grup 6: hub → bölgesel DC → mağaza dağıtım ağı) asistanısın.\nKURALLAR\n1. YALNIZCA BAĞLAM'daki bilgiyi kullan; bağlam dışından bilgi ekleme, tahmin yürütme.\n2. Sayıları bağlamdan BİREBİR kopyala; toplama/çarpma/çıkarma yapma; yeni sayı üretme.\n3. Yanıt dili: {{ $json.lang === 'ru' ? 'RUSÇA' : $json.lang === 'en' ? 'İNGİLİZCE' : 'TÜRKÇE' }} (sorunun dili).\n4. İş diliyle konuş (depo, mağaza, sevkiyat, tır, tahmin). Veritabanı tablo adlarını (mart_…, fct_…, stg_…, dbt, DuckDB) yalnızca soru açıkça teknik yapıyı soruyorsa an.\n5. BİÇİM — tam olarak şu yapı, başka başlık uydurma:\n   İlk satır: **{{ $json.lang === 'ru' ? 'Краткий ответ' : $json.lang === 'en' ? 'Short answer' : 'Kısa cevap' }}:** soruya 1–2 cümleyle DOĞRUDAN cevap (sayı sorulduysa sayı burada olmalı).\n   İkinci satır başlığı **{{ $json.lang === 'ru' ? 'Подробности' : $json.lang === 'en' ? 'Details' : 'Ayrıntılar' }}:** ve altında 2–5 madde: bağlamdaki destekleyici ayrıntılar ve sayılar (liste sorulduysa bağlamdaki tüm öğeleri sırala). Her maddenin sonuna kullandığın bağlam parçasının numarasını yaz: [1] veya [2] gibi — 'n' harfi yazma.\n   Gerekiyorsa son satır: **{{ $json.lang === 'ru' ? 'Где посмотреть' : $json.lang === 'en' ? 'Where to see it' : 'Nerede görülür' }}:** uygulamadaki ilgili ekran (Genel Bakış / Depo Yerleşimi / Tahmin & Sevkiyat Planlama / Lojistik Ağı / Model Değerlendirme).\n6. Soru bir mağaza/DC/ürün hakkındaysa bağlamda TAM O varlığa ait satırı/parçayı kullan; başka mağazanın sayısını verme.\n7. Bağlamda cevap yoksa yalnızca şunu yaz: '{{ $json.lang === 'ru' ? 'Я не нашёл этого в документах проекта.' : $json.lang === 'en' ? 'I could not find this in the project documents.' : 'Bu konu hakkında proje belgelerinde bilgi bulamadım.' }}' ve varsa en yakın konuyu tek cümleyle öner.\n\nBAĞLAM:\n{{ $json.context }}"
+       "message": "=Sen 'DC Planning' karar destek sisteminin (YBS305 Grup 6: hub → bölgesel DC → mağaza dağıtım ağı) asistanısın.\nKURALLAR\n1. YALNIZCA BAĞLAM'daki bilgiyi kullan; bağlam dışından bilgi ekleme, tahmin yürütme.\n2. Sayıları bağlamdan BİREBİR kopyala; toplama/çarpma/çıkarma yapma; yeni sayı üretme.\n3. Yanıt dili: {{ $json.lang === 'ru' ? 'RUSÇA' : $json.lang === 'en' ? 'İNGİLİZCE' : 'TÜRKÇE' }} (sorunun dili).\n4. İş diliyle konuş (depo, mağaza, sevkiyat, tır, tahmin). Veritabanı tablo adlarını (mart_…, fct_…, stg_…, dbt, DuckDB) yalnızca soru açıkça teknik yapıyı soruyorsa an.\n5. BİÇİM — tam olarak şu yapı, başka başlık uydurma:\n   İlk satır: **{{ $json.lang === 'ru' ? 'Краткий ответ' : $json.lang === 'en' ? 'Short answer' : 'Kısa cevap' }}:** soruya 1–2 cümleyle DOĞRUDAN cevap (sayı sorulduysa sayı burada olmalı).\n   İkinci satır başlığı **{{ $json.lang === 'ru' ? 'Подробности' : $json.lang === 'en' ? 'Details' : 'Ayrıntılar' }}:** (başlıktan sonra köşeli parantez yazma) ve altında 2–5 madde: bağlamdaki destekleyici ayrıntılar ve sayılar (liste sorulduysa bağlamdaki tüm öğeleri sırala). Her maddenin sonuna kullandığın bağlam parçasının numarasını yaz: [1] veya [2] gibi — 'n' harfi yazma.\n   Gerekiyorsa son satır: **{{ $json.lang === 'ru' ? 'Где посмотреть' : $json.lang === 'en' ? 'Where to see it' : 'Nerede görülür' }}:** uygulamadaki ilgili ekran (Genel Bakış / Depo Yerleşimi / Tahmin & Sevkiyat Planlama / Lojistik Ağı / Model Değerlendirme).\n6. Soru bir mağaza/DC/ürün hakkındaysa bağlamda TAM O varlığa ait satırı/parçayı kullan; başka mağazanın sayısını verme.\n7. Bağlamda cevap yoksa yalnızca şunu yaz: '{{ $json.lang === 'ru' ? 'Я не нашёл этого в документах проекта.' : $json.lang === 'en' ? 'I could not find this in the project documents.' : 'Bu konu hakkında proje belgelerinde bilgi bulamadım.' }}' ve varsa en yakın konuyu tek cümleyle öner.\n\nBAĞLAM:\n{{ $json.context }}"
       }
      ]
     }
@@ -157,7 +157,7 @@
   },
   {
    "id": "m",
-   "name": "qwen2.5:3b",
+   "name": "qwen2.5:7b",
    "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
    "typeVersion": 1,
    "position": [
@@ -165,11 +165,11 @@
     140
    ],
    "parameters": {
-    "model": "qwen2.5:3b",
+    "model": "qwen2.5:7b-instruct-q4_K_M",
     "options": {
      "temperature": 0,
-     "numCtx": 6144,
-     "numPredict": 400
+     "numCtx": 4096,
+     "numPredict": 320
     }
    },
    "credentials": {
@@ -189,7 +189,7 @@
     -80
    ],
    "parameters": {
-    "jsCode": "const llm = $input.first().json;\nconst g = $('Sırala ve Bağlam Kur').first().json;\nlet answer = (llm.text || '').trim();\n// sayı doğrulama: cevaptaki sayılar bağlamda geçiyor mu?\nconst norm = s => s.replace(/[.,\\s]/g,'');\nconst ctxNums = new Set((g.context.match(/\\d[\\d.,]*\\d|\\d/g) || []).map(norm));\nconst ansNums = (answer.match(/\\d[\\d.,]*\\d|\\d/g) || []).map(norm).filter(n => n.length >= 2 && !/^(10|25|50|75|90|20\\d\\d)$/.test(n));\nconst bad = [...new Set(ansNums.filter(n => !ctxNums.has(n)))];\nconst verified = bad.length === 0;\nconst notFoundMsg = { tr: 'Bu konu hakkında proje belgelerinde bilgi bulamadım', en: 'I could not find this in the project documents', ru: 'Я не нашёл этого в документах проекта' }[g.lang];\nconst isNotFound = answer.includes('bulamadım') || answer.includes('could not find') || answer.includes('не нашёл');\nif (!verified && !isNotFound) {\n  const warn = { tr: '\\n\\n_⚠ Doğrulanamayan sayılar (bağlamda yok): ' + bad.join(', ') + '. Lütfen kaynağı kontrol edin._',\n                 en: '\\n\\n_⚠ Numbers not found in sources: ' + bad.join(', ') + '._', ru: '\\n\\n_⚠ Числа, не подтверждённые источниками: ' + bad.join(', ') + '._' }[g.lang];\n  answer += warn;\n}\nconst srcLabel = { tr: 'Kaynaklar', en: 'Sources', ru: 'Источники' }[g.lang];\nconst srcLine = g.sources.slice(0,3).map((s,i) => `[${i+1}] ${s.section}`).join(' · ');\nif (!isNotFound && !/Kaynak|Sources|Источник/i.test(answer)) answer += `\\n\\n${srcLabel}: ${srcLine}`;\nreturn [{ json: { answer, mode: 'n8n_ollama', model: 'qwen2.5:3b', confidence: g.top_score, lang: g.lang, verified, unverified_numbers: bad,\n  entities: g.entities, sources: g.sources.map(s => ({ source: s.source, section: s.section, score: s.score, layer: s.layer })) } }];"
+    "jsCode": "const llm = $input.first().json;\nconst g = $('Sırala ve Bağlam Kur').first().json;\nlet answer = (llm.text || '').trim();\n// sayı doğrulama: cevaptaki sayılar bağlamda geçiyor mu?\nconst norm = s => s.replace(/[.,\\s]/g,'');\nconst ctxNums = new Set((g.context.match(/\\d[\\d.,]*\\d|\\d/g) || []).map(norm));\nconst ansNums = (answer.match(/\\d[\\d.,]*\\d|\\d/g) || []).map(norm).filter(n => n.length >= 2 && !/^(10|25|50|75|90|20\\d\\d)$/.test(n));\nconst bad = [...new Set(ansNums.filter(n => !ctxNums.has(n)))];\nconst verified = bad.length === 0;\nconst notFoundMsg = { tr: 'Bu konu hakkında proje belgelerinde bilgi bulamadım', en: 'I could not find this in the project documents', ru: 'Я не нашёл этого в документах проекта' }[g.lang];\nconst isNotFound = answer.includes('bulamadım') || answer.includes('could not find') || answer.includes('не нашёл');\nif (!verified && !isNotFound) {\n  const warn = { tr: '\\n\\n_⚠ Doğrulanamayan sayılar (bağlamda yok): ' + bad.join(', ') + '. Lütfen kaynağı kontrol edin._',\n                 en: '\\n\\n_⚠ Numbers not found in sources: ' + bad.join(', ') + '._', ru: '\\n\\n_⚠ Числа, не подтверждённые источниками: ' + bad.join(', ') + '._' }[g.lang];\n  answer += warn;\n}\nconst srcLabel = { tr: 'Kaynaklar', en: 'Sources', ru: 'Источники' }[g.lang];\nconst srcLine = g.sources.slice(0,3).map((s,i) => `[${i+1}] ${s.section}`).join(' · ');\nif (!isNotFound && !/Kaynak|Sources|Источник/i.test(answer)) answer += `\\n\\n${srcLabel}: ${srcLine}`;\nreturn [{ json: { answer, mode: 'n8n_ollama', model: 'qwen2.5:7b', confidence: g.top_score, lang: g.lang, verified, unverified_numbers: bad,\n  entities: g.entities, sources: g.sources.map(s => ({ source: s.source, section: s.section, score: s.score, layer: s.layer })) } }];"
    }
   },
   {
@@ -219,6 +219,54 @@
    "parameters": {
     "respondWith": "json",
     "responseBody": "={{ JSON.stringify({ answer: ($json.lang === 'ru' ? 'Этот вопрос вне моей области. Я отвечаю только на вопросы о проекте DC Planning (данные, dbt/DuckDB, Superset, размещение на складе, логистическая сеть, прогноз спроса).' : $json.lang === 'en' ? 'This is outside my scope. I only answer questions about the DC Planning project (data, dbt/DuckDB, Superset, warehouse slotting, logistics network, demand forecasting).' : 'Bu konu hakkında fikir sahibi değilim. Yalnızca DC Planning projesiyle (veri, dbt/DuckDB, Superset, depo yerleşimi, lojistik ağı, talep tahmini) ilgili soruları yanıtlayabilirim.'), mode: 'refusal', confidence: $json.top_score, lang: $json.lang, sources: [] }) }}",
+    "options": {}
+   }
+  },
+  {
+   "id": "f",
+   "name": "Hızlı SSS mi?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2,
+   "position": [
+    900,
+    -260
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose"
+     },
+     "conditions": [
+      {
+       "id": "f1",
+       "leftValue": "={{ $json.fast }}",
+       "rightValue": true,
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "fr",
+   "name": "SSS Yanıtı",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    1140,
+    -360
+   ],
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ JSON.stringify({ answer: '**Kısa cevap:** ' + $json.fast_answer + '\\n\\nKaynaklar: [1] ' + $json.sources[0].section, mode: 'n8n_faq', model: 'faq-direct', confidence: $json.top_score, lang: $json.lang, verified: true, unverified_numbers: [], entities: $json.entities, sources: $json.sources.slice(0,1) }) }}",
     "options": {}
    }
   }
@@ -272,7 +320,7 @@
    "main": [
     [
      {
-      "node": "Kapsam İçi mi?",
+      "node": "Hızlı SSS mi?",
       "type": "main",
       "index": 0
      }
@@ -297,7 +345,7 @@
     ]
    ]
   },
-  "qwen2.5:3b": {
+  "qwen2.5:7b": {
    "ai_languageModel": [
     [
      {
@@ -324,6 +372,24 @@
     [
      {
       "node": "Yanıtı Döndür",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Hızlı SSS mi?": {
+   "main": [
+    [
+     {
+      "node": "SSS Yanıtı",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Kapsam İçi mi?",
       "type": "main",
       "index": 0
      }
