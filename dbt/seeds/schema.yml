@@ -4,7 +4,7 @@ seeds:
   - name: cost_params
     description: "Lojistik ve stok maliyeti hesaplamalarında kullanılan temel parametreler ve varsayımlar."
     columns:
-      - name: parameter
+      - name: param
         description: "Maliyet parametresinin benzersiz teknik adı (anahtar)."
         tests: [unique, not_null]
       - name: value

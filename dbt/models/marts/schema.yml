@@ -1,4 +1,3 @@
-cat << 'EOF' > dbt/models/marts/schema.yml
 version: 2
 
 models:
@@ -431,4 +430,3 @@ models:
         description: "HUB'dan bölgesel DC'ye taşınan birim ürün başına düşen nakliye maliyeti (USD/adet)."
       - name: pipeline_stock_units
         description: "Tedarik süresi boyunca yolda (transitte) bulunan ortalama stok miktarı (adet)."
-EOF
