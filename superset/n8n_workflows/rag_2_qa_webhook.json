@@ -57,7 +57,7 @@
      "mode": "id"
     },
     "prompt": "={{ $json.question }}",
-    "topK": 6,
+    "topK": 4,
     "options": {}
    },
    "credentials": {
@@ -149,7 +149,7 @@
      "messageValues": [
       {
        "type": "SystemMessagePromptTemplate",
-       "message": "=Sen YBS305 Grup 6'nın 'Bölgesel Dağıtım Merkezinde Talep Odaklı Depo Yerleşimi ve Mağaza Dağıtım Planlaması' projesinin asistanısın. YALNIZCA aşağıdaki BAĞLAM'a dayanarak Türkçe, kısa ve net yanıt ver; sayıları ve tablo adlarını bağlamdan birebir aktar. Bağlamda yanıt yoksa tam olarak şunu yaz: 'Bu konu hakkında proje belgelerinde bilgi bulamadım.' Uydurma yapma.\n\nBAĞLAM:\n{{ $json.context }}"
+       "message": "=Sen YBS305 Grup 6'nın 'Bölgesel Dağıtım Merkezinde Talep Odaklı Depo Yerleşimi ve Mağaza Dağıtım Planlaması' projesinin asistanısın.\nKURALLAR:\n1. YALNIZCA aşağıdaki BAĞLAM'daki bilgiyi kullan. Bağlam dışından bilgi ekleme.\n2. Sayıları bağlamdan BİREBİR kopyala; asla toplama/çarpma/çıkarma yapma, yeni sayı türetme.\n3. Soru bir mağaza, DC veya model hakkındaysa bağlamdaki tabloda TAM O SATIRI bul (örn. 'CA_3' satırı) ve sadece o satırdaki değerleri aktar.\n4. Bağlamda yanıt yoksa yalnızca şunu yaz: 'Bu konu hakkında proje belgelerinde bilgi bulamadım.'\n5. Türkçe, kısa (en fazla 4 cümle veya 5 madde), kaynağı köşeli parantezle belirt: [1], [2].\n\nBAĞLAM:\n{{ $json.context }}"
       }
      ]
     }
@@ -167,8 +167,9 @@
    "parameters": {
     "model": "qwen2.5:3b",
     "options": {
-     "temperature": 0.1,
-     "numCtx": 4096
+     "temperature": 0,
+     "numCtx": 6144,
+     "numPredict": 350
     }
    },
    "credentials": {
