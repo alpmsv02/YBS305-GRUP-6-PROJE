@@ -161,7 +161,7 @@ s_by = {s["store_id"]: s for s in stores}
 d_by = {d["dc_id"]: d for d in dcs}
 most = sorted(top, key=lambda t: -t["recommended_weekly_qty"])[:5]
 faq = [
- ("Bu proje nedir? Sistem ne yapar? (what is this project / что это за проект)",
+ ("Bu proje nedir, ne hakkında, hangi ders için yapıldı? Sistem ne yapar? (what is this project / что это за проект)",
   "DC Planning, hub → 3 bölgesel dağıtım merkezi → 10 mağaza ağında dört haftalık kararı veriye dayalı üreten bir karar destek sistemidir: "
   "(1) gelecek haftanın talebi (LightGBM), (2) depodaki ürün yerleşimi (ABC × XYZ → HOT/WARM/COLD), (3) her mağazaya sevkiyat miktarı (tahmin + emniyet stoku), "
   "(4) teslimat sıklığı ve hub→DC tır planı (maliyet optimizasyonu). Veri: Kaggle M5 (Walmart, 2014–2016) + hava, yol, dizel verileri; teknoloji: dbt + DuckDB, LightGBM, Superset, Streamlit, n8n RAG. YBS305 Grup 6 dönem projesi."),
@@ -194,12 +194,24 @@ faq = [
  ("Hub nerede? DC'ler nerede? Gerçek mi?",
   "Merkez hub: Bentonville, Arkansas (Walmart genel merkezi; hub ataması varsayım). Bölgesel DC'ler gerçek Walmart bölgesel dağıtım merkezleridir: Porterville CA (DC 6021), New Braunfels TX (DC 6016), Beaver Dam WI (DC 7039). "
   f"Hub→DC mesafeleri: CA {tr_num(d_by['CA']['distance_km'])} km / {d_by['CA']['lt']} gün, TX {tr_num(d_by['TX']['distance_km'])} km / {d_by['TX']['lt']} gün, WI {tr_num(d_by['WI']['distance_km'])} km / {d_by['WI']['lt']} gün."),
- ("Ekip kimlerden oluşuyor? Kim ne yaptı?",
+ ("Ekip kimlerden oluşuyor? Grup 6 üyeleri kimler? Kim ne yaptı?",
   "Grup 6: Nurasyl Utepbergen (dokümantasyon, GitHub, repo sahibi), Ibrokhimkhuja Askarkhonov (dbt/ETL, testler, dbt docs), Mukhammadamin Yuldashev (dashboard, Superset, sunucu/yayın, uygulama), "
   "Tamimou Yari Dramane (test/kalite), Alperen Kalafat (veri kaynakları ve varsayımlar), Türkay Özer (analiz ve sunum). Ders: YBS305 İş Zekâsı ve Veri Madenciliği, Öğretim Elemanı Ece Dalpolat, 2026–2027 Güz."),
- ("Sistemin sınırları ve riskleri neler?",
+ ("Sistemin ve modelin sınırlılıkları, riskleri ve etik değerlendirmesi neler?",
   "Mağaza şehirleri ve hub konumu varsayımdır; veri 2014–2016 dönemine aittir (rejim değişikliklerinde yeniden eğitim gerekir); stoksuz kalma nedeniyle sıfır satış gerçek talebi gizleyebilir; "
   "COLD/kesikli talepte hata yüksektir (WAPE %60); tır kapasitesi, yakıt ve stok taşıma oranı sektör varsayımıdır; yeni ürünlerde (cold-start) kategori ortalaması kullanılmalıdır. Model otomatik sipariş vermez."),
+ ("Bölüm 2'de hangi algoritmalar karşılaştırıldı? Şampiyon (en iyi) model hangisi? Kaç model denendi?",
+  "Beş yöntem aynı 8 haftalık hold-out test setinde karşılaştırıldı: " + "; ".join(f"{m['model_label']} (RMSE {tr_num(m['rmse'],3)}, WAPE %{m['wape_pct']})" for m in comp) +
+  f". Şampiyon: {ch['model_label']} — doğrulama RMSE'sine göre seçildi; Tweedie kaybı sıfır satışın yoğun olduğu kesikli perakende talebini doğal modeller. Random Forest bellek kısıtı nedeniyle 250.000 satırlık örneklemle eğitildi."),
+ ("Talep tahmin modelinin en önemli özellikleri (değişkenleri) hangileri? Model neye bakıyor?",
+  "LightGBM kazanç payına göre: son 4 hafta ortalaması %55, 1 hafta önceki satış %21, son 4 hafta maksimumu %16, son 13 hafta ortalaması %3; ardından son 4 haftada sıfır satış günü, 13 haftalık oynaklık, satış fiyatı ve fiyat değişimi, departman. "
+  "Toplam 35 özellik: 6 gecikme, 9 kayan pencere istatistiği, 3 fiyat, 10 takvim/SNAP/mevsimsellik, 3 hava durumu (Open-Meteo), 4 kategorik (DC, mağaza, kategori, departman). Yani model esas olarak yakın geçmiş talep seviyesine, sonra fiyat ve takvime bakar."),
+ ("SNAP günlerinin talebe etkisi nedir? Hafta sonu etkisi nedir? Eyaletlere göre fark var mı?",
+  "SNAP (gıda yardımı ödeme) hafta içi günlerinde FOODS talebi kuru hafta içi gününe göre WI'da +%33, TX'te +%17, CA'da +%10 artar — etki eyalete göre çok farklıdır. Hafta sonu FOODS talebi +%33–40 daha yüksektir; HOUSEHOLD ve HOBBIES'te de artış vardır. "
+  "Etkinlik günlerinin (spor, kültürel, ulusal, dinî) ortalama etkisi küçüktür ve türe göre değişir. Sonuç: mağaza sevkiyatları hafta sonu ve SNAP günleri öncesine planlanmalıdır; model SNAP gün sayısını özellik olarak kullanır."),
+ ("Projenin varsayımları nelerdir? Tır kapasitesi, yakıt, stok taşıma oranı, hizmet seviyesi ne kabul edildi?",
+  "Tır kapasitesi 20.000 adet/sefer; tır yakıt tüketimi 6,5 mil/galon; mil başına toplam maliyet 1,59 USD (ATRI 2016), yakıt bileşeni 0,336 USD/mil; bölgesel dizel fiyatı EIA/FRED haftalık serisinden; yıllık stok taşıma oranı %25; DC elleçleme 1 gün; hizmet seviyesi %95 (z = 1,65), tedarik süresi 1 hafta; teslimat seçenekleri haftada 1/2/3/5/7. "
+  "Konum varsayımları: M5 mağazaları anonim olduğundan her mağazaya eyaletin büyük bir şehri atandı; merkez hub Bentonville AR; bölgesel DC'ler gerçek Walmart RDC adresleridir (Porterville, New Braunfels, Beaver Dam)."),
  ("RAG asistanı nasıl çalışıyor? Hangi yapay zekâ kullanılıyor?",
   "Soru n8n iş akışına gelir; bge-m3 ile vektöre çevrilip Qdrant'ta proje bilgi tabanında (kavramlar, SSS, mağaza/DC gerçekleri, model metrikleri) aranır; en yakın parçalar bağlam olarak yerel qwen2.5 modeline verilir ve yalnızca bağlamdan yanıt üretilir. "
   "Tüm bileşenler (n8n, Ollama, Qdrant) proje sunucusunda çalışır; dış API'ye veri gönderilmez. Kapsam dışı sorular reddedilir."),
